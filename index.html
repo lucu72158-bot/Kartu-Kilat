@@ -1,0 +1,156 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Main Kartu Online</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(#1697ee,#a8ecff);color:#fff;font:700 15px system-ui,sans-serif;text-align:center;padding:10px;text-shadow:0 1px 2px #0008}
+h1{font-size:34px;color:#ffe23d;text-shadow:0 4px #d8302f}button,input{font:inherit;border-radius:14px;border:0;padding:11px 14px;margin:4px}button{background:linear-gradient(#ffb52e,#f0641e);color:#fff;font-weight:900;box-shadow:0 4px #a83c0c}input{background:#fff;color:#123;width:min(92%,320px)}.col button{display:block;width:min(92%,320px);margin:10px auto}
+#st{position:fixed;left:50%;top:50%;width:800px;height:390px;overflow:hidden;background:linear-gradient(#1190ea,#9fe8ff);text-align:left}#st>*{position:absolute}
+.isle{left:90px;top:75px;width:620px;height:300px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#c4f455,#57b92c 60%,#2f8a25);box-shadow:0 22px 0 #24701f,0 40px 30px #0047}
+.city{bottom:190px;background:#4fc1ee;border-radius:12px 12px 0 0;width:54px}
+.pl{width:92px;text-align:center;font-size:13px}.pl i{display:block;margin:auto;width:58px;height:58px;font:38px/52px system-ui;border-radius:16px;background:#35c58a;border:3px solid #fff}.turn i{border-color:#ffd000;box-shadow:0 0 0 4px #ff8a00,0 0 20px 8px #ffe34d}
+.card{width:58px;height:86px;border-radius:9px;border:4px solid #fff;display:inline-flex;align-items:center;justify-content:center;font:900 27px system-ui;box-shadow:0 4px 8px #0007;flex:none;padding:0;margin:0;color:#fff;position:relative;text-shadow:2px 2px #000a}.card:before{content:"";position:absolute;inset:11px 4px;border-radius:50%;border:3px solid #fffc;rotate:35deg}
+.R{background:#e5343a}.G{background:#1fa347}.B{background:#1667d9}.Y{background:#f2b200}.W{background:conic-gradient(#e5343a,#f2b200,#1fa347,#1667d9,#e5343a)}.back{background:#17171f}
+.fan{width:0;height:0}.fan .card{position:absolute;left:-22px;top:-33px;width:44px;height:66px;transform-origin:50% 190%}
+.hand{left:150px;width:510px;bottom:4px;display:flex;overflow-x:auto;padding:22px 6px 6px;justify-content:safe center}.hand .card{margin-left:-6px}.hand .on{translate:0 -16px;box-shadow:0 0 14px 4px #fff36b}.off{filter:brightness(.6)}
+@keyframes drop{from{scale:2;rotate:70deg;opacity:0}}
+.ring{left:325px;top:120px;width:150px;height:150px;border-radius:50%;border:9px dashed #6ff5ff}@keyframes spin{to{rotate:360deg}}
+#st .one{right:14px;bottom:16px;width:96px;height:96px;border-radius:50%;background:radial-gradient(#ffb33d,#e5282f);border:4px solid #ffe36b;font-size:19px}
+.msg{left:200px;width:400px;top:238px;text-align:center;background:#0007;border-radius:20px;padding:5px}
+#fx{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:900 60px system-ui;pointer-events:none;text-shadow:0 0 30px #f0f,0 6px #000;opacity:0;z-index:9}#fx.go{animation:boom 1.4s}@keyframes boom{0%{scale:.2;opacity:1}40%{scale:1.3;rotate:-8deg;opacity:1}100%{scale:1;opacity:0}}
+.mini{display:flex;pointer-events:none}.mini b{width:20px;height:30px;flex:none;border:2px solid #fff;border-radius:4px;background:#17171f;box-shadow:0 2px 4px #0007}.mini b+b{margin-left:-11px}
+.rank{left:230px;top:56px;width:340px;background:#000d;border-radius:18px;padding:8px 14px;z-index:5;text-align:center}.rank p{margin:4px}
+.P,.mini b.P{background:#e83e8c}.T,.mini b.T{background:#0f9d9a}.O,.mini b.O{background:#ef6c1a}.U,.mini b.U{background:#6f35b5}.mini b.R{background:#e5343a}.mini b.G{background:#1fa347}.mini b.B{background:#1667d9}.mini b.Y{background:#f2b200}.card[data-n="FLIP"]{font-size:16px}
+#st.dk{background:linear-gradient(#150b33,#5a2a86)}#st.dk .isle{filter:hue-rotate(190deg) brightness(.65)}
+#st>.card.top,#st>.card.under{border-radius:11px;background-image:linear-gradient(145deg,#fff5 0,#fff0 45%,#0003 100%)}#st>.card.under{filter:brightness(.82);box-shadow:0 2px 6px #0006}#st>.card.top{box-shadow:0 10px 18px #0008}
+#st>.ring{border:0;background:radial-gradient(circle,#0003,#0000 70%)}
+</style></head><body><div id="app"></div><div id="fx"></div><script>
+// Isi alamat Firebase Realtime Database di sini supaya teman tidak perlu mengetiknya
+const DB_DEFAULT='https://unod-3409a-default-rtdb.asia-southeast1.firebasedatabase.app';
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return''}};
+const Q=new URLSearchParams(location.search),rnd=n=>Array.from({length:n},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
+let DB=(DB_DEFAULT||Q.get('db')||ls('db')).replace(/\/+$/,''),me=ls('pid')||rnd(12),name=ls('nama'),code='',room=null,es,now=0,seen={},uno=false,view='home',note='',busy=false,lastSeq=0,pick=null,multi=null,chatOpen=false,draft=null,etagMsg='';
+
+
+
+ls('pid',me);
+const url=p=>`${DB}/k/${p}.json`;
+async function api(p,method='GET',body,h){const r=await fetch(url(p),{method,headers:h,body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok&&r.status!=412)throw Error('Server menolak ('+r.status+'). Periksa URL dan Rules Firebase.');return r}
+const get=async p=>(await api(p)).json();
+async function tx(p,fn){for(let i=0;i<6;i++){const r=await api(p,'GET',undefined,{'X-Firebase-ETag':'true'}),v=fn(await r.json());if(v===undefined)return false;const w=await api(p,'PUT',v,{'if-match':r.headers.get('ETag')});if(w.status!=412)return true}return false}
+let ac,mute=ls('mute')=='1';
+function tone(f,d=.12,at=0,type,v=.22){if(mute)return;try{const a=audio(),t=a.currentTime+at;for(const [m,l] of [[1,v],[2,v*.18]]){const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(l,t+.018);g.gain.exponentialRampToValueAtTime(.0001,t+d+.18);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.2)}}catch(e){}}
+function swish(at=0){if(mute)return;try{const a=audio(),t=a.currentTime+at,len=a.sampleRate*.16|0,b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/len)**2;const q=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();q.buffer=b;fl.type='bandpass';fl.Q.value=.8;fl.frequency.setValueAtTime(900,t);fl.frequency.exponentialRampToValueAtTime(2800,t+.15);g.gain.value=.22;q.connect(fl).connect(g).connect(a.destination);q.start(t)}catch(e){}}
+const notes=(a,gap=.11,type)=>a.forEach((f,i)=>tone(f,.22,i*gap,type));
+function claps(n,dur){for(let i=0;i<n;i++)swish(Math.random()*dur)}
+function party(){[523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>tone(f,.25,i*.13,0,.25));[523,659,784,1047].forEach(f=>tone(f,1.4,1.1,0,.16));for(let i=0;i<8;i++)tone(80,.1,i*.26,0,.45);claps(70,3);
+const box=document.createElement('div');box.style.cssText=$('fx').style.cssText+';position:fixed;pointer-events:none;overflow:hidden;z-index:8';document.body.append(box);for(let i=0;i<90;i++){const p=document.createElement('i');p.style.cssText=`position:absolute;top:-20px;left:${Math.random()*100}%;width:9px;height:15px;background:hsl(${Math.random()*360} 95% 60%)`;box.append(p);p.animate([{translate:'0 0',rotate:'0deg'},{translate:`${Math.random()*80-40}px ${Math.max(innerWidth,innerHeight)}px`,rotate:'900deg'}],{duration:1800+Math.random()*1800,delay:Math.random()*900,fill:'both'})}setTimeout(()=>box.remove(),4800)}
+function effect(r){const t=r.fx||'';if(t.includes('+')){tone(70,.4,0,0,.5);claps(8,.1)}if(t.includes('SATU'))claps(25,.6);if(t=='MULAI!'){for(let i=0;i<7;i++)swish(i*.09);return}swish();if(t.includes('+'))notes([400,300,200,120],.1,'sawtooth');else if(t=='SKIP!')notes([600,250],.12,'square');else if(t.includes('SATU'))notes([660,880,1320]);else tone(220,.08,.05);if(r.top&&r.top[1]=='V')notes([300,450,600],.07);if(r.turn==me)notes([880,1175],.12)}
+function snd(f,d){tone(f,d)}
+function fx(t){fitFx();const e=$('fx');e.textContent=t;e.className='';void e.offsetWidth;e.className='go'}
+function side(colors,acts,w){const d=[];for(const c of colors){for(let v=1;v<=9;v++)d.push(c+v,c+v);for(const v of acts)d.push(c+v,c+v)}for(let i=0;i<4;i++)d.push('WW','W'+w);return shuffle(d)}
+const points=h=>(h||[]).reduce((t,c)=>t+(c[0]=='W'?50:c[1]>='0'&&c[1]<='9'?+c[1]:20),0);
+function classic(){const d=[];for(const c of 'RGBY'){d.push(c+0);for(let v=1;v<=9;v++)d.push(c+v,c+v);for(const v of 'SVD')d.push(c+v,c+v)}for(let i=0;i<4;i++)d.push('WW','WQ');return shuffle(d)}
+const modeBtn=r=>`<div>${[['biasa','Biasa'],['flip','Flip']].map(([m,t])=>`<button data-a="mode" data-v="${m}">${(r.mode||'biasa')==m?'✅ ':''}${t}</button>`).join('')}</div>`;
+function deck(){const l=side('RGBY','AVSL','F'),g=side('PTOU','EVXL','C');return shuffle(l.map((c,i)=>c+g[i]))}
+const sw=c=>c.slice(2)+c.slice(0,2);
+function flip(r){const all=[...(r.pile||[]),r.top].reverse().map(sw);r.top=all.pop();r.pile=all;r.deck=(r.deck||[]).reverse().map(sw);for(const p of Object.values(r.players))p.hand=(p.hand||[]).map(sw);r.dark=!r.dark;r.color=r.top[0]=='W'?(r.dark?'PTOU':'RGBY')[Math.random()*4|0]:r.top[0]}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const face=c=>({S:'⊘',V:'⇄',A:'+1',D:'+2',Q:'+4',E:'+5',X:'⏭',L:'FLIP',C:'+🎨',W:'★',F:'+2'}[c[1]]||c[1]);
+const card=(c,attr='',cls='')=>`<button class="card ${esc(c[0])} ${cls}" data-n="${esc(face(c))}" ${attr}><i>${esc(face(c))}</i></button>`;
+let chat=false;
+const ids=r=>Object.keys(r.players||{}).sort((a,b)=>r.players[a].seat-r.players[b].seat);
+const can=(c,r)=>c[0]=='W'||c[0]==r.color||c[1]==r.top[1];
+function draw(r,id,n){const p=r.players[id];p.hand=p.hand||[];p.said=false;while(n--){r.deck=r.deck||[];if(!r.deck.length){r.deck=shuffle(r.pile||[]);r.pile=[]}if(r.deck.length)p.hand.push(r.deck.pop())}}
+function step(r,n=1){const a=ids(r),i=a.indexOf(r.turn);r.turn=a[((i+n*r.dir)%a.length+a.length)%a.length]}
+function deal(r){r.dark=false;r.deck=r.mode=='flip'?deck():classic();r.pile=[];for(const id of ids(r)){r.players[id].hand=[];draw(r,id,7)}let k=r.deck.findIndex(c=>c[0]!='W'&&c[1]>='0'&&c[1]<='9');r.top=r.deck.splice(k,1)[0];Object.assign(r,{color:r.top[0],turn:ids(r)[0],dir:1,state:'play',winner:null,drawn:null,seq:(r.seq||0)+1,fx:'MULAI!',game:rnd(6)})}
+const many=(c,h,r)=>c[1]>='0'&&c[1]<='9'&&!r.drawn&&h.filter(x=>x[1]==c[1]).length>1&&h.some(x=>x[1]==c[1]&&can(x,r));
+function move(r,id,i,color,all){if(!r||r.state!='play'||r.turn!=id)return;const p=r.players[id],c=(p.hand||[])[i];if(!c||!(all?many(c,p.hand,r):can(c,r))||(r.drawn&&r.drawn!=c))return;if(p.hand.length==1&&!p.said){draw(r,id,2);r.drawn=null;r.seq++;r.fx='LUPA! +2';step(r);return r}p.hand.splice(i,1);r.pile=r.pile||[];r.pile.push(r.top);if(all){r.pile.push(...p.hand.filter(x=>x[1]==c[1]));p.hand=p.hand.filter(x=>x[1]!=c[1])}r.top=c;r.color=c[0]=='W'?color:c[0];r.drawn=null;r.seq++;r.fx='';
+if(!p.hand.length){r.state='over';r.winner=id;p.w=(p.w||0)+1;return r}
+if(p.hand.length==1)p.said=false;
+const two=ids(r).length==2,v=c[1],n={A:1,E:5,F:2,D:2,Q:4}[v];
+if(v=='L'){flip(r);r.fx='FLIP! 🔄';step(r)}
+else if(n){step(r);draw(r,r.turn,n);r.fx='+'+n+' 💥';step(r)}
+else if(v=='C'){step(r);const h=r.players[r.turn];let k=0;while(k<40){const len=(h.hand||[]).length;draw(r,r.turn,1);if(h.hand.length==len)break;k++;if(h.hand.at(-1)[0]==r.color)break}r.fx='+'+k+' 🎨';step(r)}
+else if(v=='X')r.fx='SKIP SEMUA!';
+else if(v=='S'){r.fx=r.fx||'SKIP!';step(r,2)}
+else if(v=='V'){r.dir*=-1;step(r,two?2:1)}
+else step(r);return r}
+function take(r,id){if(!r||r.state!='play'||r.turn!=id||r.drawn)return;draw(r,id,1);const c=r.players[id].hand.at(-1);r.seq++;r.fx='';if(c&&can(c,r))r.drawn=c;else step(r);return r}
+let oneT=0;
+function watchOne(r){const p=r.players[me],need=r.state=='play'&&(p.hand||[]).length==1&&!p.said;if(!need){clearTimeout(oneT);oneT=0;return}if(oneT)return;fx('Tekan SISA 1!');const c=code;oneT=setTimeout(()=>{oneT=0;if(code!=c)return;tx('rooms/'+c,r=>{const p=r?.players?.[me];if(!p||r.state!='play'||(p.hand||[]).length!=1||p.said)return;draw(r,me,2);r.drawn=null;r.seq++;r.fx='LUPA! +2';return r}).catch(()=>{})},5000)}
+let mic=null,proc=null,msrc=null,vs=null,nextAt={},busyUntil=0;
+const audio=()=>{ac=ac||new AudioContext();if(ac.state!='running')ac.resume();return ac};
+addEventListener('pointerdown',()=>{try{audio()}catch(e){}});
+async function toggleMic(){if(mic){micOff();return render()}try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}})}catch(e){throw Error('Mic tidak bisa dibuka. Izinkan mikrofon di browser.')}
+const a=audio(),c=code,step=a.sampleRate/16000;let pcm=[],pos=0,hold=0;msrc=a.createMediaStreamSource(mic);proc=a.createScriptProcessor(4096,1,1);
+proc.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);for(;pos<d.length;pos+=step){let sum=0,n=0;for(let k=pos|0;k<Math.min(d.length,pos+step|0);k++){sum+=d[k];n++}pcm.push(n?sum/n:0)}pos-=d.length;if(pcm.length<4800)return;const x=pcm;pcm=[];const peak=x.reduce((m,v)=>Math.max(m,Math.abs(v)),0);if(a.currentTime<busyUntil+.3&&peak<.2){hold=0;return}if(peak>.012)hold=5;if(hold--<=0)return;
+
+api(`rooms/${c}-v/${me}`,'PUT',{t:Date.now(),d:btoa(String.fromCharCode(...x.map((v,i)=>{v=Math.max(-1,Math.min(1,v));return Math.round(Math.sign(v)*Math.log1p(255*Math.abs(v))/Math.log(256)*127)&255})))}).catch(()=>{})};
+msrc.connect(proc);proc.connect(a.destination);await api(`rooms/${code}/mic/${me}`,'PUT',true);render()}
+function micOff(){if(!mic)return;proc&&(proc.onaudioprocess=null,proc.disconnect());msrc&&msrc.disconnect();mic.getTracks().forEach(t=>t.stop());mic=null;if(code){api(`rooms/${code}/mic/${me}`,'DELETE').catch(()=>{});api(`rooms/${code}-v/${me}`,'DELETE').catch(()=>{})}}
+function listen(c){vs&&vs.close();nextAt={};vs=new EventSource(url('rooms/'+c+'-v'));vs.addEventListener('put',e=>{const x=JSON.parse(e.data),id=x.path.slice(1);if(!id||id==me||!x.data?.d)return;try{const a=audio(),raw=atob(x.data.d),b=a.createBuffer(1,raw.length,16000),ch=b.getChannelData(0);for(let i=0;i<raw.length;i++){const v=(raw.charCodeAt(i)<<24>>24)/127;ch[i]=Math.sign(v)*(256**Math.abs(v)-1)/255}
+const n=a.createBufferSource();n.buffer=b;n.connect(a.destination);let t=nextAt[id]||0;if(t<a.currentTime+.02||t>a.currentTime+1.2)t=a.currentTime+.25;n.start(t);nextAt[id]=t+b.duration;busyUntil=Math.max(busyUntil,t+b.duration)}catch(err){}})}
+function leave(){micOff();vs&&vs.close();vs=null;clearTimeout(oneT);oneT=0;es&&es.close();es=null;code='';room=null;ls('room','');view='home';render()}
+const fresh=()=>({state:'wait',players:{[me]:{n:name,seat:0}},chat:{},seq:0,at:Date.now()});
+async function enter(c){const ok=await tx('rooms/'+c,r=>{if(!r)return;r.players=r.players||{};if(r.players[me])return r;const n=Object.keys(r.players).length;if(r.state!='wait'||n>=4)return;r.players[me]={n:name,seat:Math.max(-1,...Object.values(r.players).map(p=>p.seat))+1};return r});if(!ok)throw Error('Room tidak ada, penuh, atau sudah mulai.');open(c)}
+function open(c){code=c;ls('room',c);view='room';lastSeq=0;listen(c);es&&es.close();es=new EventSource(url('rooms/'+c));es.addEventListener('put',sync);es.addEventListener('patch',sync);es.onerror=()=>{note='Koneksi terputus, menyambung ulang…';render()};es.onopen=()=>{note='';sync()};beat();sync()}
+let syncing=0;async function sync(){const n=++syncing;try{const r=await get('rooms/'+code);if(n!=syncing||!code)return;if(!r||!r.players||!r.players[me])return leave();if(room&&r.top&&(r.top!=room.top||(r.pile||[]).length>(room.pile||[]).length))fly={who:room.turn,at:Date.now()};room=r;note='';
+if(r.seq!=lastSeq){lastSeq=r.seq;pick=null;multi=null;if(r.fx)fx(r.fx);effect(r)}
+watchOne(r);
+if(r.state=='over'){const won=r.winner==me;if(ls('done')!=r.game){ls('done',r.game);fx(won?'🏆 MENANG!':'KALAH 😵');won?party():notes([330,262,220,165],.22);}}render()}catch(e){note=e.message;render()}}
+async function beat(){if(!code)return;try{now=await(await api(`seen/${code}/${me}`,'PUT',{'.sv':'timestamp'})).json();seen=await get('seen/'+code)||{};render()}catch(e){}}
+setInterval(beat,5000);
+const offline=id=>id!=me&&seen[id]>0&&now-seen[id]>20000;
+let last="";let fly=null;
+function animTop(){const e=document.querySelector("#st .top");if(!e||!fly||Date.now()-fly.at>900)return;const p=fly.who!=me&&document.querySelector(`#st [data-id="${fly.who}"]`),x=p?p.offsetLeft+46-403:0,y=p?p.offsetTop+30-193:180;e.style.zIndex=3;e.animate([{translate:`${x}px ${y}px`,rotate:"-360deg",scale:1,boxShadow:"0 0 0 0 #fff0"},{translate:"0px -30px",rotate:"10deg",scale:1.9,boxShadow:"0 30px 30px 0 #0008",offset:.6},{translate:"0px 0px",rotate:"0deg",scale:.9,boxShadow:"0 0 25px 14px #fff6a0",offset:.82},{translate:"0px 0px",rotate:"0deg",scale:1,boxShadow:"0 4px 8px 0 #0007"}],{duration:900,easing:"ease-in-out"}).currentTime=Date.now()-fly.at}
+const paint=h=>{if(h!==last||!$("app").firstChild){last=h;$("app").innerHTML=h;animTop()}};
+async function quick(){const l=await get('lobby')||{};for(const c of Object.keys(l)){if(Date.now()-l[c]<6e5){const s=await get('seen/'+c)||{},t=await(await api(`seen/${c}/${me}`,'PUT',{'.sv':'timestamp'})).json();if(Object.entries(s).some(([k,v])=>k!=me&&t-v<15000)){try{return await enter(c)}catch(e){}}}await api('lobby/'+c,'DELETE')}
+const c=rnd(5);await api('rooms/'+c,'PUT',fresh());await api('lobby/'+c,'PUT',Date.now());open(c)}
+const actions={async create(){const c=rnd(5);await api('rooms/'+c,'PUT',fresh());open(c)},quick,async join(){const c=$('code').value.trim().toUpperCase();if(!/^[A-Z2-9]{5}$/.test(c))throw Error('Kode room 5 karakter.');await enter(c)},
+async start(){await tx('rooms/'+code,r=>{if(!r||ids(r).length<2||ids(r)[0]!=me)return;deal(r);return r});await api('lobby/'+code,'DELETE')},
+async play(i){const c=room.players[me].hand[i];if(room.turn!=me)return;if(many(c,room.players[me].hand,room)){multi=+i;return render()}if(!can(c,room)||(room.drawn&&room.drawn!=c))return;if(c[0]=='W'){pick=i;return render()}await tx('rooms/'+code,r=>move(r,me,+i))},
+async one(){const i=multi;multi=null;await tx('rooms/'+code,r=>move(r,me,i))},async many(){const i=multi;multi=null;await tx('rooms/'+code,r=>move(r,me,i,null,true))},cancel(){multi=null;render()},
+chat(){chatOpen=!chatOpen;render()},type(){draft='';chatOpen=false;render()},key(k){if(draft.length<80)draft+=k;render()},del(){draft=draft.slice(0,-1);render()},shut(){draft=null;render()},async send(){const t=draft.trim();draft=null;if(t)await actions.say(t);render()},
+async mode(m){await tx('rooms/'+code,r=>{if(!r||r.state=='play')return;r.mode=m;return r})},
+async color(c){const i=pick;pick=null;await tx('rooms/'+code,r=>move(r,me,+i,c))},
+async take(){await tx('rooms/'+code,r=>take(r,me))},async pass(){await tx('rooms/'+code,r=>{if(!r||r.turn!=me||!r.drawn)return;r.drawn=null;r.seq++;r.fx='';step(r);return r})},
+async skip(){await tx('rooms/'+code,r=>{if(!r||!offline(r.turn))return;r.drawn=null;r.seq++;r.fx='DILEWATI';step(r);return r})},
+async uno(){if(room.state!='play'||(room.players[me].hand||[]).length!=1){note='';fx('Hanya saat sisa 1');return}await tx('rooms/'+code,r=>{const p=r?.players?.[me];if(!p||r.state!='play'||(p.hand||[]).length!=1||p.said)return;p.said=true;r.seq++;r.fx=p.n+': SISA SATU!';return r})},
+mic:toggleMic,
+async say(t){await api(`rooms/${code}/chat/m${Date.now()}${me.slice(0,3)}`,'PUT',{n:name,t})},
+mute(){mute=!mute;ls('mute',mute?'1':'0');tone(700);render()},
+async invite(){const l=location.origin+location.pathname+`?room=${code}`+(DB_DEFAULT?'':`&db=${encodeURIComponent(DB)}`);try{await navigator.clipboard.writeText(l);note='Link tersalin, kirim ke teman.'}catch(e){note=l}render()},
+async quit(){micOff();await tx('rooms/'+code,r=>{if(!r)return;const a=ids(r);if(r.state=='play'){if(r.turn==me)step(r);r.pile=(r.pile||[]).concat(r.players[me].hand||[]);r.drawn=null}delete r.players[me];if(!Object.keys(r.players).length)return null;if(r.state=='play'&&a.length==2){r.state='over';r.winner=ids(r)[0];r.players[r.winner].w=(r.players[r.winner].w||0)+1}r.seq++;r.fx='';return r});leave()},
+home(){view='home';render()}};
+let heard=null,bubble='',bt;
+function fitFx(){const f=$('fx'),W=innerWidth,H=innerHeight,p=H>W&&!!$('st');Object.assign(f.style,{inset:'auto',left:'50%',top:'50%',width:(p?H:W)+'px',height:(p?W:H)+'px',translate:'-50% -50%',transform:`rotate(${p?90:0}deg)`,fontSize:'44px'})}
+function fit(){fitFx();const e=$('st');if(!e)return;const W=innerWidth,H=innerHeight,p=H>W,k=Math.min((p?H:W)/800,(p?W:H)/390);e.style.transform=`translate(-50%,-50%) rotate(${p?90:0}deg) scale(${k})`}
+addEventListener('resize',fit);
+function render(){const a=$('app');
+if(view=='home'){heard=null;if(a.contains(document.activeElement)&&document.activeElement.tagName=='INPUT')return;paint(`<h1>🃏 KARTU WARNA</h1><p>Cocokkan warna atau angka. Kartu habis duluan = menang!</p><div class="col">${DB_DEFAULT?'':`<input id="db" placeholder="URL Firebase Database" value="${esc(DB)}">`}<input id="name" maxlength="14" placeholder="Tulis nama kamu" value="${esc(name)}"><button data-a="create">➕ Buat room (main bareng teman)</button><input id="code" maxlength="5" placeholder="Kode dari teman" value="${esc(Q.get('room')||'')}"><button data-a="join">🔑 Gabung pakai kode</button><button data-a="quick">🌍 Cari lawan acak</button></div><p>${esc(note)}</p>`);return}
+const r=room;if(!r){paint('<p>Menyambung…</p>');return}const all=ids(r),p=r.players[me],hand=p.hand||[],face_=id=>['🦊','🐼','🐯','🐸'][r.players[id].seat%4];
+const m=Object.values(r.chat||{}).at(-1),mk=m?m.n+': '+m.t:'';if(heard===null)heard=mk;else if(mk!=heard){heard=mk;bubble=mk;notes([990,1320],.08);clearTimeout(bt);bt=setTimeout(()=>{bubble='';render()},3500)}
+if(r.state=='wait'){paint(`<button data-a="quit">← Keluar</button><p>Kode room</p><h1>${esc(code)}</h1>${modeBtn(r)}<button data-a="invite">📤 Undang teman</button><button data-a="mic">${mic?'🎤 Mic nyala':'🎙️ Nyalakan mic'}</button>${all.map(i=>`<p>${face_(i)} ${esc(r.players[i].n)}${offline(i)?' 🔴':''}</p>`).join('')}<p>${all.length}/4 pemain</p>${all[0]==me?(all.length<2?'<p>Menunggu minimal 1 teman…</p>':'<button data-a="start">▶ MULAI</button>'):'<p>Menunggu pembuat room menekan MULAI…</p>'}<p>${esc(note)}</p>`);return}
+const mine=r.turn==me&&r.state=='play',ok=c=>mine&&can(c,r)&&(!r.drawn||r.drawn==c),mi=all.indexOf(me),opp=all.slice(mi+1).concat(all.slice(0,mi));
+const spots=[[[354,4]],[[14,110],[694,110]],[[14,110],[354,4],[694,110]]][opp.length-1]||[];
+const av=(id,x,y)=>`<div data-id="${id}" class="pl ${r.state=='play'&&r.turn==id?'turn':''}" style="left:${x}px;top:${y}px"><i>${face_(id)}</i>${esc(r.players[id].n)}<br>${offline(id)?'🔴 keluar':(r.players[id].hand||[]).length+' kartu'}${r.mic?.[id]?' 🎤':''}</div>`;
+const fans=(id,x,y)=>{const n=Math.min((r.players[id].hand||[]).length,9),side=x<100||x>600;return`<div class="mini" style="left:${side?x:450}px;top:${side?214:14}px">${(r.players[id].hand||[]).slice(0,n).map(c=>`<b class="${esc(c[2]||'')}"></b>`).join('')}</div>`};
+const tip=r.state=='over'?`🏆 ${r.winner==me?'KAMU':esc(r.players[r.winner]?.n)} MENANG!`:!mine?`Giliran ${esc(r.players[r.turn]?.n)}…`:pick!==null?'Pilih warna':hand.some(c=>ok(c)||mine&&many(c,hand,r))?(hand.length==1&&!p.said?'Tekan SISA 1! dulu':'Giliranmu: ketuk kartu yang menyala'):'Tidak ada yang cocok: ketuk AMBIL';
+paint(`<div id="st" class="${r.dark?'dk':''}">${[40,130,240,520,640,720].map((x,i)=>`<div class="city" style="left:${x}px;height:${50+i*37%90}px"></div>`).join('')}<div class="isle"></div><div class="ring" style="animation-direction:${r.dir>0?'normal':'reverse'}"></div>
+<button data-a="mic" style="right:4px;top:56px">${mic?'🎤':'🎙️ off'}</button>
+<button data-a="quit" style="left:4px;top:4px">✕</button><button data-a="mute" style="right:4px;top:4px">${mute?'🔇':'🔊'}</button>
+<button class="card back" data-a="take" style="left:150px;top:22px">AMBIL</button>
+<div class="card ${esc((r.pile||[]).at(-1)?.[0]||'W')}" style="left:352px;top:150px;rotate:-22deg"></div>
+${(r.pile||[]).slice(-5).map((c,i,a)=>{const k=(r.pile.length-a.length+i)*47;return`<div class="card ${esc(c[0])} under" style="left:${374+k%17-8}px;top:${150+k%13-6}px;transform:rotate(${k%61-30}deg) scale(1.15)">${esc(face(c))}</div>`}).join('')}<div class="card ${esc(r.top[0])} top" style="left:374px;top:150px;transform:rotate(${(r.pile||[]).length*29%15-7}deg) scale(1.25)">${esc(face(r.top))}</div>
+<div class="card ${esc(r.color)}" style="left:446px;top:178px;width:30px;height:30px;border-radius:50%"></div>
+${opp.map((id,i)=>fans(id,...spots[i])+av(id,...spots[i])).join('')}${av(me,14,290)}
+<div class="msg">${tip}</div><button data-a="chat" style="right:4px;top:108px">💬</button>
+${mine&&multi!==null&&hand[multi]?`<div class="msg" style="top:170px;z-index:4">${can(hand[multi],r)?'<button data-a="one">Buang 1</button>':''}<button data-a="many">Buang semua ${face(hand[multi])} (${hand.filter(x=>x[1]==hand[multi][1]).length})</button><button data-a="cancel">✕</button></div>`:''}
+${draft!==null?`<div class="rank" style="left:100px;top:100px;width:600px;z-index:6"><p style="background:#fff;color:#111;text-shadow:none;border-radius:10px;padding:6px;min-height:30px">${esc(draft)}|</p>${['1234567890','qwertyuiop','asdfghjkl','zxcvbnm,.?'].map(w=>`<div>${[...w].map(k=>`<button data-a="key" data-v="${k}" style="width:50px;padding:8px 0;margin:3px">${k}</button>`).join('')}</div>`).join('')}<button data-a="key" data-v=" " style="width:240px">spasi</button><button data-a="del">⌫</button><button data-a="send">Kirim</button><button data-a="shut">✕</button></div>`:''}
+${chatOpen?`<div class="rank" style="top:36px">${Object.values(r.chat||{}).slice(-5).map(m=>`<p><b>${esc(m.n)}:</b> ${esc(m.t)}</p>`).join('')||'<p>Belum ada pesan</p>'}${['Halo!','Cepetan dong','Mantap!','Aduh!'].map(t=>`<button data-a="say" data-v="${t}" style="padding:6px">${t}</button>`).join('')}<br><button data-a="type">⌨️ Ketik</button><button data-a="chat">Tutup</button></div>`:''}${r.state=='over'?`<div class="rank">${modeBtn(r)}<b>Skor ronde ini</b>${ids(r).map(id=>`<p>${esc(r.players[id].n)}: ${id==r.winner?'+'+ids(r).reduce((t,x)=>t+points(r.players[x].hand),0)+' 🏆':'sisa '+(r.players[id].hand||[]).length+' kartu'}</p>`).join('')}</div>`:''}${bubble?`<div class="msg" style="top:100px">💬 ${esc(bubble)}</div>`:''}
+<div style="left:8px;top:248px">${['😂','😡','👏'].map(e=>`<button data-a="say" data-v="${e}" style="padding:6px">${e}</button>`).join('')}</div>
+<div class="hand">${hand.map((c,i)=>card(c,`data-a="play" data-v="${i}"`,ok(c)||mine&&many(c,hand,r)?'on':'off')).join('')}</div>
+<button class="one" data-a="uno" style="${p.said&&hand.length==1?'filter:brightness(1.35);box-shadow:0 0 20px 8px #fff':''}">SISA 1!${p.said&&hand.length==1?' ✓':''}</button>
+${pick!==null?`<div class="msg" style="top:175px">${[...(r.dark?'PTOU':'RGBY')].map(c=>`<button class="card ${c}" data-a="color" data-v="${c}"></button>`).join(' ')}</div>`:''}
+<div style="right:120px;top:10px">${mine&&r.drawn?'<button data-a="pass">Lewat</button>':''}${r.state=='play'&&offline(r.turn)?'<button data-a="skip">Lewati yang keluar</button>':''}${r.state=='over'&&all[0]==me?'<button data-a="start">▶ Main lagi</button>':''}</div></div>`);fit()}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||busy)return;const k=b.dataset.a;busy=true;try{if(['quick','create','join'].includes(k)){if($('db'))DB=$('db').value.trim().replace(/\/+$/,'');name=$('name').value.trim();if(!name)throw Error('Isi nama dulu.');if(!/^https?:\/\//.test(DB))throw Error('Isi URL Firebase dulu.');ls('db',DB);ls('nama',name)}await actions[k](b.dataset.v)}catch(x){note=x.message;document.activeElement.blur();render()}busy=false});
+const old=ls('room');if(old&&DB&&name&&(!Q.get('room')||Q.get('room')==old))enter(old).catch(leave);render();
+</script></body></html>
